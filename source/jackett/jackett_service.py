@@ -44,6 +44,10 @@ class JackettService:
             else:
                 raise TypeError("Only Movie and Series is allowed as media!")
 
+            for result_group in result:
+                for torrent_result in result_group:
+                    torrent_result.indexer_language = indexer.language
+
             self.logger.info(
                 f"Search on {indexer.title} took {time.time() - start_time} seconds and found {len([result for sublist in result for result in sublist])} results")
 

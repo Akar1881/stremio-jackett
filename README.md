@@ -66,7 +66,16 @@ I am not responsible for any content downloaded through this addon.
   ```
 
 - This starts only the add-on; it does not install Jackett or FlareSolverr. The host port defaults to `3000` and can be changed with `ADDON_PORT`.
-- If Jackett and FlareSolverr are already running on the host, configure Jackett in the add-on using `http://host.docker.internal:<JACKETT_PORT>` (for example, `http://host.docker.internal:9117`). Configure FlareSolverr’s address inside Jackett separately.
+- If Jackett and FlareSolverr are already running in Docker on this host, and their ports are bound to `127.0.0.1`, create a shared Docker network and attach the three containers. This lets the add-on reach Jackett without exposing its port publicly:
+
+  ```sh
+  docker network create stremio-search
+  docker network connect --alias jackett stremio-search jackett
+  docker network connect --alias flaresolverr stremio-search flaresolverr
+  docker network connect stremio-search stremio-jackett-local
+  ```
+
+  Configure Jackett in the add-on as `http://jackett:9117`. Keep FlareSolverr configured inside Jackett as it is now. If Jackett runs directly on the host instead, use `http://host.docker.internal:<JACKETT_PORT>` only when Jackett listens on a host interface reachable from Docker.
 - To also run the bundled Jackett and FlareSolverr containers, opt in to the `bundled-search` profile:
 
   ```sh

@@ -22,6 +22,9 @@ class LanguageFilter(BaseFilter):
                 language.lower() for language in (torrent.languages or [])
             }
             if not torrent_languages:
+                indexer_language = getattr(torrent, "indexer_language", None)
+                if indexer_language and indexer_language.lower() in selected_languages:
+                    filtered_data.append(torrent)
                 continue
 
             if "multi" in torrent_languages:

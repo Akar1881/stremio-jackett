@@ -19,6 +19,7 @@ class JackettResult:
 
         # Extra processed details for further filtering
         self.languages = None  # Language of the torrent
+        self.indexer_language = None
         self.type = None  # series or movie
 
         self.parsed_data = None  # Ranked result

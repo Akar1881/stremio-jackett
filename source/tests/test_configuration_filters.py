@@ -48,6 +48,21 @@ class ConfigurationFilterTests(unittest.TestCase):
         })
         self.assertEqual(selected_both([multilingual]), [multilingual])
 
+    def test_unmarked_release_uses_selected_indexer_language(self):
+        english_indexer_result = torrent([])
+        english_indexer_result.indexer_language = "en"
+        french_indexer_result = torrent([])
+        french_indexer_result.indexer_language = "fr"
+        language_filter = LanguageFilter({
+            "languages": ["en"],
+            "getAllLanguages": False
+        })
+
+        self.assertEqual(
+            language_filter([english_indexer_result, french_indexer_result]),
+            [english_indexer_result]
+        )
+
     def test_multilingual_filter_requires_multilingual_option(self):
         multilingual = torrent(["multi", "en", "fr"])
         english_only = LanguageFilter({
