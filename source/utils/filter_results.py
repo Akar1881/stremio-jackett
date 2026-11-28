@@ -4,6 +4,7 @@ from utils.filter.language_filter import LanguageFilter
 from utils.filter.quality_exclusion_filter import QualityExclusionFilter
 from utils.filter.title_exclusion_filter import TitleExclusionFilter
 from utils.logger import setup_logger
+from utils.title_matching import title_prefix_matches
 
 logger = setup_logger(__name__)
 
@@ -96,7 +97,8 @@ def remove_non_matching_title(items, titles):
     filtered_items = []
     for item in items:
         for title in titles:
-            if not title_match(title, item.parsed_data.parsed_title):
+            parsed_title = item.parsed_data.parsed_title
+            if not title_match(title, parsed_title) and not title_prefix_matches(title, parsed_title):
                 continue
 
             filtered_items.append(item)
