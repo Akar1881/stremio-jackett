@@ -1,3 +1,5 @@
+import re
+
 from utils.filter.base_filter import BaseFilter
 from utils.logger import setup_logger
 
@@ -10,10 +12,14 @@ class TitleExclusionFilter(BaseFilter):
 
     def filter(self, data):
         filtered_items = []
-        excluded_keywords = [keyword.upper() for keyword in self.config['exclusionKeywords']]
+        excluded_keywords = [
+            re.compile(rf'(?<!\w){re.escape(keyword.strip())}', re.IGNORECASE)
+            for keyword in self.config['exclusionKeywords']
+            if keyword and keyword.strip()
+        ]
         for stream in data:
             for keyword in excluded_keywords:
-                if keyword in (stream.raw_title or "").upper():
+                if keyword.search(stream.raw_title or ""):
                     break
             else:
                 filtered_items.append(stream)

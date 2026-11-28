@@ -125,6 +125,13 @@ class ConfigurationFilterTests(unittest.TestCase):
 
         self.assertEqual(title_filter([excluded, included]), [included])
 
+    def test_short_exclusion_keyword_does_not_match_inside_title_words(self):
+        jujutsu = torrent(title="JUJUTSU KAISEN S03E03")
+        telesync = torrent(title="Jujutsu.Kaisen.S03E03.TS.1080p")
+        title_filter = TitleExclusionFilter({"exclusionKeywords": ["ts"]})
+
+        self.assertEqual(title_filter([jujutsu, telesync]), [jujutsu])
+
     def test_video_file_detection_is_case_insensitive(self):
         self.assertTrue(is_video_file("Movie.MKV"))
         self.assertTrue(is_video_file("Episode.ts"))
