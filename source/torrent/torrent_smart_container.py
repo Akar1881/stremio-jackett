@@ -10,6 +10,7 @@ from debrid.torbox import TorBox
 from torrent.torrent_item import TorrentItem
 from utils.cache import cache_results
 from utils.general import season_episode_in_filename
+from utils.general import is_video_file
 from utils.logger import setup_logger
 
 
@@ -157,21 +158,25 @@ class TorrentSmartContainer:
         if len(files) == 0:
             return
 
-        file = max(files, key=lambda file: file["size"])
+        video_files = [file for file in files if is_video_file(file["title"])]
+        file = max(video_files or files, key=lambda file: file["size"])
         torrent_item.availability = True
         torrent_item.file_index = file["file_index"]
         torrent_item.file_name = file["title"]
         torrent_item.size = file["size"]
+        torrent_item.video_file_size = file["size"] if video_files else None
 
     def __build_items_dict_by_infohash(self, items: List[TorrentItem]):
         self.logger.debug(f"Building items dict by infohash ({len(items)} items)")
         items_dict = dict()
         for item in items:
             if item.info_hash is not None:
-                self.logger.debug(f"Adding {item.info_hash} to items dict")
-                if item.info_hash in items_dict:
-                    self.logger.debug(f"Duplicate info hash found: {item.info_hash}")
-                items_dict[item.info_hash] = item
+                info_hash = item.info_hash.lower()
+                self.logger.debug(f"Adding {info_hash} to items dict")
+                if info_hash in items_dict:
+                    self.logger.debug(f"Duplicate info hash found: {info_hash}")
+                    continue
+                items_dict[info_hash] = item
             else:
                 self.logger.warning(f"Could not find info hash for {item.raw_title}")
         return items_dict

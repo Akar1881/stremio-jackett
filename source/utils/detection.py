@@ -3,6 +3,7 @@ import re
 
 def detect_languages(torrent_name):
     language_patterns = {
+        "pt-BR": r'\b(BRAZILIAN|PT-BR|BR)\b',
         "fr": r'\b(FRENCH|FR|VF|VF2|VFF|TRUEFRENCH|VFQ|FRA)\b',
         "en": r'\b(ENGLISH|EN|ENG)\b',
         "es": r'\b(SPANISH|ES|ESP)\b',
@@ -22,7 +23,7 @@ def detect_languages(torrent_name):
         if re.search(pattern, torrent_name, re.IGNORECASE):
             languages.append(language)
 
-    if len(languages) == 0:
-        return ["en"]
+    if "pt-BR" in languages and "pt" in languages:
+        languages.remove("pt")
 
     return languages

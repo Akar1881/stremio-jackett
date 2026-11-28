@@ -1,3 +1,4 @@
+import re
 import requests
 
 from metdata.metadata_provider_base import MetadataProvider
@@ -22,38 +23,73 @@ class TMDB(MetadataProvider):
         self.logger.info("Getting metadata for " + type + " with id " + id)
 
         full_id = id.split(":")
-
-        result = None
-        if self.config.get('getAllLanguages', None) and self._indexers and len(self._indexers) > 0:
-          languages = list({indexer.language for indexer in self._indexers}) # Use set to remove duplicated languages
+        item_id, suffix = self._extract_id_and_suffix(full_id, type)
+        if self.config.get('getAllLanguages', False) and self._indexers:
+            languages = list(dict.fromkeys(indexer.language for indexer in self._indexers if indexer.language))
         else:
-          languages = self.config['languages']
-        for lang in languages:
-            url = f"https://api.themoviedb.org/3/find/{full_id[0]}?api_key={self.config['tmdbApi']}&external_source=imdb_id&language={lang}"
-            response = requests.get(url)
-            data = response.json()
+            languages = self.config['languages']
+        if not languages:
+            languages = ["en"]
 
-            if lang == languages[0]:
-                if type == "movie":
-                    result = Movie(
-                        id=id,
-                        titles=[self.replace_weird_characters(data["movie_results"][0]["title"])],
-                        year=data["movie_results"][0]["release_date"][:4],
-                        languages=languages
-                    )
-                else:
-                    result = Series(
-                        id=id,
-                        titles=[self.replace_weird_characters(data["tv_results"][0]["name"])],
-                        season="S{:02d}".format(int(full_id[1])),
-                        episode="E{:02d}".format(int(full_id[2])),
-                        languages=languages
-                    )
+        titles = []
+        year = None
+        is_imdb_id = re.fullmatch(r"tt\d+", item_id, re.IGNORECASE) is not None
+        for language in languages:
+            if is_imdb_id:
+                url = f"https://api.themoviedb.org/3/find/{item_id}"
+                response = requests.get(url, params={
+                    "api_key": self.config['tmdbApi'],
+                    "external_source": "imdb_id",
+                    "language": language
+                }, timeout=15)
+                response.raise_for_status()
+                data = response.json()
+                results = data["movie_results" if type == "movie" else "tv_results"]
+                if not results:
+                    raise ValueError(f"TMDB did not find {type} metadata for IMDb ID {item_id}")
+                metadata = results[0]
             else:
-                if type == "movie":
-                    result.titles.append(self.replace_weird_characters(data["movie_results"][0]["title"]))
-                else:
-                    result.titles.append(self.replace_weird_characters(data["tv_results"][0]["name"]))
+                endpoint = "movie" if type == "movie" else "tv"
+                response = requests.get(
+                    f"https://api.themoviedb.org/3/{endpoint}/{item_id}",
+                    params={"api_key": self.config['tmdbApi'], "language": language},
+                    timeout=15
+                )
+                response.raise_for_status()
+                metadata = response.json()
+
+            title = metadata.get("title" if type == "movie" else "name")
+            if title:
+                titles.append(self.replace_weird_characters(title))
+            if type == "movie" and year is None:
+                year = (metadata.get("release_date") or "")[:4] or None
+
+        if not titles:
+            raise ValueError(f"TMDB returned no localized titles for {type} ID {item_id}")
+
+        if type == "movie":
+            result = Movie(id=id, titles=titles, year=year, languages=languages)
+        else:
+            if len(suffix) < 2:
+                raise ValueError("Series IDs must include season and episode numbers")
+            result = Series(
+                id=id,
+                titles=titles,
+                season="S{:02d}".format(int(suffix[0].lstrip("Ss"))),
+                episode="E{:02d}".format(int(suffix[1].lstrip("Ee"))),
+                languages=languages
+            )
 
         self.logger.info("Got metadata for " + type + " with id " + id)
         return result
+
+    @staticmethod
+    def _extract_id_and_suffix(full_id, media_type):
+        id_parts = list(full_id)
+        if id_parts[0].lower() == "tmdb":
+            id_parts.pop(0)
+        if id_parts[0].lower() in {"movie", "tv", "series"}:
+            id_parts.pop(0)
+        if not id_parts:
+            raise ValueError(f"Missing TMDB ID for {media_type}")
+        return id_parts[0], id_parts[1:]

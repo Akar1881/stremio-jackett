@@ -2,7 +2,10 @@ version: '3'
 
 services:
   addon:
-    image: belmeg/stremio-addon-jackett:latest
+    image: stremio-jackett:local
+    build:
+      context: ../source
+      dockerfile: Dockerfile
     container_name: addon
     networks:
       - traefik_default

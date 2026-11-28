@@ -25,6 +25,8 @@ from torrent.torrent_service import TorrentService
 from torrent.torrent_smart_container import TorrentSmartContainer
 from utils.cache import search_cache
 from utils.filter_results import filter_items, sort_items
+from utils.filter.max_size_filter import MaxSizeFilter
+from utils.filter.results_per_quality_filter import ResultsPerQualityFilter
 from utils.logger import setup_logger
 from utils.parse_config import parse_config
 from utils.stremio_parser import parse_to_stremio_streams
@@ -127,9 +129,11 @@ async def get_results(config: str, stream_type: str, stream_id: str, request: Re
     config = parse_config(config)
     logger.info(stream_type + " request")
 
-    if config['metadataProvider'] == "tmdb" and config['tmdbApi']:
+    if config['metadataProvider'] == "tmdb":
+        if not config['tmdbApi']:
+            raise HTTPException(status_code=400, detail="A TMDB API key is required for TMDB metadata.")
         metadata_provider = TMDB(config)
-        if not COMMUNITY_VERSION and config['jackett']:
+        if not COMMUNITY_VERSION and config['jackett'] and config['getAllLanguages']:
             logger.info(f"Getting indexers' languages from Jackett for setting up TMDB")
             jackett_service = JackettService(config)
             metadata_provider.indexers = jackett_service.get_indexers()
@@ -139,29 +143,18 @@ async def get_results(config: str, stream_type: str, stream_id: str, request: Re
     media = metadata_provider.get_metadata(stream_id, stream_type)
     logger.info("Got media and properties: " + str(media.titles))
 
-    debrid_service = get_debrid_service(config)
+    debrid_service = get_debrid_service(config) if config['debrid'] else None
 
     search_results = []
-    # if COMMUNITY_VERSION or config['cache']:
-    #     logger.info("Getting cached results")
-    #     cached_results = search_cache(media)
-    #     cached_results = [JackettResult().from_cached_item(torrent, media) for torrent in cached_results]
-    #     logger.info("Got " + str(len(cached_results)) + " cached results")
+    if COMMUNITY_VERSION or config['cache']:
+        logger.info("Getting cached results")
+        cached_results = search_cache(media)
+        cached_results = [JackettResult().from_cached_item(torrent, media) for torrent in cached_results]
+        logger.info("Got " + str(len(cached_results)) + " results from cache")
+        search_results = filter_items(cached_results, media, config=config)
 
-    #     if len(cached_results) > 0:
-    #         logger.info("Filtering cached results")
-    #         search_results = filter_items(cached_results, media, config=config)
-    #         logger.info("Filtered cached results")
-
-    # TODO: if we have results per quality set, most of the time we will not have enough cached results AFTER filtering them
-    # because we will have less results than the maxResults, so we will always have to search for new results
-
-    if not COMMUNITY_VERSION and config['jackett'] and len(search_results) < int(config['maxResults']):
-        # if len(search_results) > 0 and config['cache']:
-        #     logger.info("Not enough cached results found (results: " + str(len(search_results)) + ")")
-        # elif config['cache']:
-        #     logger.info("No cached results found")
-
+    if (not COMMUNITY_VERSION and config['jackett']
+            and (len(search_results) < int(config['maxResults']) or float(config['maxSize']) > 0)):
         logger.info("Searching for results on Jackett")
         jackett_service = jackett_service if jackett_service else JackettService(config)
         jackett_search_results = jackett_service.search(media)
@@ -189,12 +182,16 @@ async def get_results(config: str, stream_type: str, stream_id: str, request: Re
             torrent_smart_container.update_availability(result, type(debrid_service), media)
             logger.debug("Checked availability (results: " + str(len(result.items())) + ")")
 
+    torrent_results = MaxSizeFilter(config, media.type)(torrent_smart_container.get_items())
+    torrent_smart_container = TorrentSmartContainer(torrent_results, media)
+
     # TODO: Maybe add an if to only save to cache if caching is enabled?
     # torrent_smart_container.cache_container_items()
 
     logger.debug("Getting best matching results")
     best_matching_results = torrent_smart_container.get_best_matching()
     best_matching_results = sort_items(best_matching_results, config)
+    best_matching_results = ResultsPerQualityFilter(config)(best_matching_results)
     logger.debug("Got best matching results (results: " + str(len(best_matching_results)) + ")")
 
     logger.info("Processing results")
@@ -213,6 +210,8 @@ async def get_playback(config: str, query: str, request: Request):
         if not query:
             raise HTTPException(status_code=400, detail="Query required.")
         config = parse_config(config)
+        if not config['debrid']:
+            raise HTTPException(status_code=400, detail="Debrid streaming is disabled.")
         logger.info("Decoding query")
         query = decodeb64(query)
         logger.info(query)
@@ -224,6 +223,8 @@ async def get_playback(config: str, query: str, request: Request):
         logger.info("Got link: " + link)
         return RedirectResponse(url=link, status_code=status.HTTP_301_MOVED_PERMANENTLY)
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"An error occurred: {e}")
         raise HTTPException(status_code=500, detail="An error occurred while processing the request.")
@@ -234,6 +235,8 @@ async def get_playback(config: str, query: str, request: Request):
         if not query:
             raise HTTPException(status_code=400, detail="Query required.")
         config = parse_config(config)
+        if not config['debrid']:
+            raise HTTPException(status_code=400, detail="Debrid streaming is disabled.")
         logger.info("Decoding query")
         query = decodeb64(query)
         logger.info(query)
@@ -245,6 +248,8 @@ async def get_playback(config: str, query: str, request: Request):
         logger.info("Got link: " + link)
         return RedirectResponse(url=link, status_code=status.HTTP_301_MOVED_PERMANENTLY)
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"An error occurred: {e}")
         raise HTTPException(status_code=500, detail="An error occurred while processing the request.")

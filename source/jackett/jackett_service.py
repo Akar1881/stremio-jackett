@@ -2,6 +2,7 @@ import os
 import queue
 import threading
 import time
+from urllib.parse import urlencode
 import xml.etree.ElementTree as ET
 
 import requests
@@ -72,12 +73,16 @@ class JackettService:
 
         # url = f"{self.__base_url}/indexers/all/results/torznab/api?apikey={self.__api_key}&t=movie&cat=2000&q={movie.title}&year={movie.year}"
 
-        has_imdb_search_capability = (os.getenv(
-            "DISABLE_JACKETT_IMDB_SEARCH") != "true" and indexer.movie_search_capatabilities is not None and 'imdbid' in indexer.movie_search_capatabilities)
+        has_imdb_search_capability = (
+            os.getenv("DISABLE_JACKETT_IMDB_SEARCH") != "true"
+            and movie.id.split(":")[0].startswith("tt")
+            and indexer.movie_search_capatabilities is not None
+            and 'imdbid' in indexer.movie_search_capatabilities
+        )
 
         if has_imdb_search_capability:
             languages = ['en']
-            index_of_language = [index for index, lang in enumerate(movie.languages) if lang == 'en'][0]
+            index_of_language = next((index for index, lang in enumerate(movie.languages) if lang == 'en'), 0)
             titles = [movie.titles[index_of_language]]
         elif indexer.language == "en":
             languages = movie.languages
@@ -100,10 +105,10 @@ class JackettService:
             }
 
             if has_imdb_search_capability:
-                params['imdbid'] = movie.id
+                params['imdbid'] = movie.id.split(":")[0]
 
             url = f"{self.__base_url}/indexers/{indexer.id}/results/torznab/api"
-            url += '?' + '&'.join([f'{k}={v}' for k, v in params.items()])
+            url += '?' + urlencode(params)
 
             try:
                 response = self.__session.get(url)
@@ -121,11 +126,12 @@ class JackettService:
         episode = str(int(series.episode.replace('E', '')))
 
         has_imdb_search_capability = (os.getenv("DISABLE_JACKETT_IMDB_SEARCH") != "true"
+                                      and series.id.split(":")[0].startswith("tt")
                                       and indexer.tv_search_capatabilities is not None
                                       and 'imdbid' in indexer.tv_search_capatabilities)
         if has_imdb_search_capability:
             languages = ['en']
-            index_of_language = [index for index, lang in enumerate(series.languages) if lang == 'en'][0]
+            index_of_language = next((index for index, lang in enumerate(series.languages) if lang == 'en'), 0)
             titles = [series.titles[index_of_language]]
         elif indexer.language == "en":
             languages = series.languages
@@ -147,18 +153,18 @@ class JackettService:
             }
 
             if has_imdb_search_capability:
-                params['imdbid'] = series.id
+                params['imdbid'] = series.id.split(":")[0]
 
             url_title = f"{self.__base_url}/indexers/{indexer.id}/results/torznab/api"
-            url_title += '?' + '&'.join([f'{k}={v}' for k, v in params.items()])
+            url_title += '?' + urlencode(params)
 
             url_season = f"{self.__base_url}/indexers/{indexer.id}/results/torznab/api"
             params['season'] = season
-            url_season += '?' + '&'.join([f'{k}={v}' for k, v in params.items()])
+            url_season += '?' + urlencode(params)
 
             url_ep = f"{self.__base_url}/indexers/{indexer.id}/results/torznab/api"
             params['ep'] = episode
-            url_ep += '?' + '&'.join([f'{k}={v}' for k, v in params.items()])
+            url_ep += '?' + urlencode(params)
 
             try:
                 # Current functionality is that it returns if the season, episode search was successful. This is subject to change

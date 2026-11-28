@@ -48,7 +48,7 @@ def filter_by_direct_torrnet(item):
         return 0
 
 
-def parse_to_debrid_stream(torrent_item: TorrentItem, configb64, host, torrenting, results: queue.Queue, media: Media):
+def parse_to_debrid_stream(torrent_item: TorrentItem, configb64, host, debrid, torrenting, results: queue.Queue, media: Media):
     if torrent_item.availability == True:
         name = f"{INSTANTLY_AVAILABLE}\n"
     else:
@@ -79,15 +79,16 @@ def parse_to_debrid_stream(torrent_item: TorrentItem, configb64, host, torrentin
 
     queryb64 = encodeb64(json.dumps(torrent_item.to_debrid_stream_query(media))).replace('=', '%3D')
 
-    results.put({
-        "name": name,
-        "description": title,
-        "url": f"{host}/playback/{configb64}/{queryb64}",
-        "behaviorHints":{
-            "bingeGroup": f"stremio-jackett-{torrent_item.info_hash}",
-            "filename": torrent_item.file_name if torrent_item.file_name is not None else torrent_item.raw_title # TODO: Use parsed title?
-        }
-    })
+    if debrid:
+        results.put({
+            "name": name,
+            "description": title,
+            "url": f"{host}/playback/{configb64}/{queryb64}",
+            "behaviorHints":{
+                "bingeGroup": f"stremio-jackett-{torrent_item.info_hash}",
+                "filename": torrent_item.file_name if torrent_item.file_name is not None else torrent_item.raw_title
+            }
+        })
 
     if torrenting and torrent_item.privacy == "public":
         name = f"{DIRECT_TORRENT}\n"
@@ -115,7 +116,8 @@ def parse_to_stremio_streams(torrent_items: List[TorrentItem], config, media):
     configb64 = encodeb64(json.dumps(config).replace('=', '%3D'))
     for torrent_item in torrent_items[:int(config['maxResults'])]:
         thread = threading.Thread(target=parse_to_debrid_stream,
-                                  args=(torrent_item, configb64, config['addonHost'], config['torrenting'],
+                                  args=(torrent_item, configb64, config['addonHost'], config['debrid'],
+                                        config['torrenting'],
                                         thread_results_queue, media),
                                   daemon=True)
         thread.start()

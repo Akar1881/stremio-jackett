@@ -13,6 +13,7 @@ from RTN import parse
 from jackett.jackett_result import JackettResult
 from torrent.torrent_item import TorrentItem
 from utils.general import get_info_hash_from_magnet
+from utils.general import is_video_file
 from utils.general import season_episode_in_filename
 from utils.logger import setup_logger
 
@@ -82,6 +83,10 @@ class TorrentService:
 
         if "files" not in metadata["info"]:
             result.file_index = 1
+            result.file_name = metadata["info"].get("name")
+            result.size = metadata["info"].get("length", result.size)
+            if result.file_name and is_video_file(result.file_name):
+                result.video_file_size = metadata["info"].get("length")
             return result
 
         result.files = metadata["info"]["files"]
@@ -104,8 +109,13 @@ class TorrentService:
                 result.file_index = file_details["file_index"]
                 result.file_name = file_details["title"]
                 result.size = file_details["size"]
+                result.video_file_size = file_details["size"] if file_details["is_video"] else None
         else:
-            result.file_index = self.__find_movie_file(result.files)
+            file_details = self.__find_movie_file(result.files)
+            result.file_index = file_details["file_index"]
+            result.file_name = file_details["title"]
+            result.size = file_details["size"]
+            result.video_file_size = file_details["size"] if file_details["is_video"] else None
 
         return result
 
@@ -172,33 +182,35 @@ class TorrentService:
             return None
 
         file_index = 1
-        strict_episode_files = []
         episode_files = []
         for files in file_structure:
-            for file in files["path"]:
-
-                parsed_file = parse(file)
-
-                if season[0] in parsed_file.seasons and episode[0] in parsed_file.episodes:
-                    episode_files.append({
-                        "file_index": file_index,
-                        "title": file,
-                        "size": files["length"]
-                    })
-
-            # Doesn't that need to be indented?
+            file_name = "/".join(files["path"])
+            parsed_file = parse(file_name)
+            if (is_video_file(file_name) and season[0] in parsed_file.seasons
+                    and episode[0] in parsed_file.episodes):
+                episode_files.append({
+                    "file_index": file_index,
+                    "title": file_name,
+                    "size": files["length"],
+                    "is_video": True
+                })
             file_index += 1
 
-        return max(episode_files, key=lambda file: file["size"])
+        return max(episode_files, key=lambda file: file["size"]) if episode_files else None
 
     def __find_movie_file(self, file_structure):
-        max_size = 0
-        max_file_index = 1
-        current_file_index = 1
-        for files in file_structure:
-            if files["length"] > max_size:
-                max_file_index = current_file_index
-                max_size = files["length"]
-            current_file_index += 1
+        video_files = []
+        all_files = []
+        for file_index, file in enumerate(file_structure, start=1):
+            file_name = "/".join(file["path"])
+            entry = {
+                "file_index": file_index,
+                "title": file_name,
+                "size": file["length"],
+                "is_video": is_video_file(file_name)
+            }
+            all_files.append(entry)
+            if entry["is_video"]:
+                video_files.append(entry)
 
-        return max_file_index
+        return max(video_files or all_files, key=lambda file: file["size"])

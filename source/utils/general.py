@@ -1,11 +1,9 @@
-from RTN import parse
-
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
 
 video_formats = {".mkv", ".mp4", ".avi", ".mov", ".flv", ".wmv", ".webm", ".mpg", ".mpeg", ".m4v", ".3gp", ".3g2",
-                 ".ogv",
+                 ".m2ts", ".ts", ".vob", ".ogv",
                  ".ogg", ".drc", ".gif", ".gifv", ".mng", ".avi", ".mov", ".qt", ".wmv", ".yuv", ".rm", ".rmvb", ".asf",
                  ".amv", ".m4p", ".m4v", ".mpg", ".mp2", ".mpeg", ".mpe", ".mpv", ".mpg", ".mpeg", ".m2v", ".m4v",
                  ".svi", ".3gp", ".3g2", ".mxf", ".roq", ".nsv", ".flv", ".f4v", ".f4p", ".f4a", ".f4b"}
@@ -14,6 +12,8 @@ video_formats = {".mkv", ".mp4", ".avi", ".mov", ".flv", ".wmv", ".webm", ".mpg"
 def season_episode_in_filename(filename, season, episode):
     if not is_video_file(filename):
         return False
+    from RTN import parse
+
     parsed_name = parse(filename)
     return int(season.replace("S", "")) in parsed_name.seasons and int(episode.replace("E", "")) in parsed_name.episodes
 
@@ -39,4 +39,4 @@ def is_video_file(filename):
     if extension_idx == -1:
         return False
 
-    return filename[extension_idx:] in video_formats
+    return filename[extension_idx:].lower() in video_formats

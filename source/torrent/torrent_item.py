@@ -12,6 +12,7 @@ class TorrentItem:
 
         self.raw_title = raw_title  # Raw title of the torrent
         self.size = size  # Size of the video file inside the torrent - it may be updated during __process_torrent()
+        self.video_file_size = None
         self.magnet = magnet  # Magnet to torrent
         self.info_hash = info_hash  # Hash of the torrent
         self.link = link  # Link to download torrent file or magnet link

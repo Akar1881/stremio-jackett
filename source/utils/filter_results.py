@@ -1,9 +1,7 @@
 from RTN import title_match, RTN, DefaultRanking, SettingsModel, sort_torrents
 from RTN.models import CustomRank
 from utils.filter.language_filter import LanguageFilter
-from utils.filter.max_size_filter import MaxSizeFilter
 from utils.filter.quality_exclusion_filter import QualityExclusionFilter
-from utils.filter.results_per_quality_filter import ResultsPerQualityFilter
 from utils.filter.title_exclusion_filter import TitleExclusionFilter
 from utils.logger import setup_logger
 
@@ -108,12 +106,23 @@ def remove_non_matching_title(items, titles):
 
 
 def filter_items(items, media, config):
+    seen = set()
+    unique_items = []
+    for item in items:
+        identity = (
+            (item.info_hash or "").lower()
+            or item.link
+            or str(item.raw_title).casefold()
+        )
+        if identity not in seen:
+            seen.add(identity)
+            unique_items.append(item)
+    items = unique_items
+
     filters = {
         "languages": LanguageFilter(config),
-        "maxSize": MaxSizeFilter(config, media.type),  # Max size filtering only happens for movies, so it
         "exclusionKeywords": TitleExclusionFilter(config),
-        "exclusion": QualityExclusionFilter(config),
-        "resultsPerQuality": ResultsPerQualityFilter(config)
+        "exclusion": QualityExclusionFilter(config)
     }
 
     # Filtering out 100% non-matching for series
@@ -127,12 +136,9 @@ def filter_items(items, media, config):
     items = remove_non_matching_title(items, media.titles)
 
     for filter_name, filter_instance in filters.items():
-        try:
-            logger.info(f"Filtering by {filter_name}: " + str(config[filter_name]))
-            items = filter_instance(items)
-            logger.info(f"Item count changed to {len(items)}")
-        except Exception as e:
-            logger.error(f"Error while filtering by {filter_name}", exc_info=e)
+        logger.info(f"Filtering by {filter_name}: " + str(config[filter_name]))
+        items = filter_instance(items)
+        logger.info(f"Item count changed to {len(items)}")
     logger.info(f"Item count after filtering: {len(items)}")
     logger.info("Finished filtering torrents")
 

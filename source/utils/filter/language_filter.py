@@ -9,24 +9,29 @@ class LanguageFilter(BaseFilter):
         super().__init__(config)
 
     def filter(self, data):
-
         if self.config.get('getAllLanguages', False):
             logger.info(f"Skipping language filtering because of 'getAllLanguages' setting.")
             return data
 
+        selected_languages = {
+            language.lower() for language in self.config.get('languages', [])
+        }
         filtered_data = []
         for torrent in data:
-            if len(torrent.languages) == 0:
+            torrent_languages = {
+                language.lower() for language in (torrent.languages or [])
+            }
+            if not torrent_languages:
                 continue
 
-            for language in torrent.languages:
-                if language in self.config['languages']:
+            if "multi" in torrent_languages:
+                if "multi" in selected_languages:
                     filtered_data.append(torrent)
-                    continue
+                continue
 
-            if "multi" in torrent.languages:
+            if torrent_languages.issubset(selected_languages):
                 filtered_data.append(torrent)
         return filtered_data
 
     def can_filter(self):
-        return self.config['languages'] is not None
+        return self.config.get('languages') is not None

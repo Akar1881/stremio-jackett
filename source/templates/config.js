@@ -1,6 +1,6 @@
 const sorts = ['quality', 'seedsdesc', 'sizedesc', 'sizeasc', 'qualitythensize'];
 const qualityExclusions = ['4k', '1080p', '720p', '480p', 'rips', 'cam', 'unknown'];
-const languages = ['en', 'fr', 'es', 'de', 'it', 'pt', 'ru', 'in', 'nl', 'hu', 'la', 'multi'];
+const languages = ['en', 'fr', 'es', 'de', 'it', 'pt', 'pt-BR', 'ru', 'in', 'nl', 'hu', 'la', 'multi'];
 
 document.addEventListener('DOMContentLoaded', function () {
     updateProviderFields();
@@ -12,6 +12,14 @@ function setElementDisplay(elementId, displayStatus) {
         return;
     }
     element.style.display = displayStatus;
+}
+
+function getConfigBoolean(value, defaultValue = false) {
+    if (value === undefined || value === null) {
+        return defaultValue;
+    }
+    return value === true || value === 1 ||
+        (typeof value === 'string' && ['true', '1', 'yes', 'on'].includes(value.trim().toLowerCase()));
 }
 
 function updateProviderFields(isChangeEvent = false) {
@@ -51,46 +59,47 @@ function loadData() {
         data = atob(data[1]);
         data = JSON.parse(data);
         if (document.getElementById('jackett-fields')) {
-            document.getElementById('jackett-host').value = data.jackettHost;
-            document.getElementById('jackett-api').value = data.jackettApiKey;
+            document.getElementById('jackett-host').value = data.jackettHost || '';
+            document.getElementById('jackett-api').value = data.jackettApiKey || '';
         }
-        document.getElementById('debrid-api').value = data.debridKey;
-        document.getElementById('tmdb-api').value = data.tmdbApi;
-        document.getElementById('service').value = data.service;
+        document.getElementById('debrid-api').value = data.debridKey || '';
+        document.getElementById('tmdb-api').value = data.tmdbApi || '';
+        document.getElementById('service').value = data.service || 'realdebrid';
         document.getElementById('exclusion-keywords').value = (data.exclusionKeywords || []).join(', ');
-        document.getElementById('maxSize').value = data.maxSize;
-        document.getElementById('resultsPerQuality').value = data.resultsPerQuality;
-        document.getElementById('maxResults').value = data.maxResults;
+        document.getElementById('maxSize').value = data.maxSize ?? 0;
+        document.getElementById('resultsPerQuality').value = data.resultsPerQuality ?? 1;
+        document.getElementById('maxResults').value = data.maxResults ?? 5;
         if (document.getElementById('jackett')) {
-            document.getElementById('jackett').checked = data.jackett;
+            document.getElementById('jackett').checked = getConfigBoolean(data.jackett);
         }
         if (document.getElementById('cache')) {
-            document.getElementById('cache').checked = data.cache;
+            document.getElementById('cache').checked = getConfigBoolean(data.cache);
         }
-        document.getElementById('torrenting').checked = data.torrenting;
-        document.getElementById('debrid').checked = data.debrid;
+        document.getElementById('torrenting').checked = getConfigBoolean(data.torrenting);
+        document.getElementById('debrid').checked = getConfigBoolean(data.debrid, true);
         document.getElementById('tmdb').checked = data.metadataProvider === 'tmdb';
-        document.getElementById('cinemeta').checked = data.metadataProvider === 'cinemeta';
+        document.getElementById('cinemeta').checked = data.metadataProvider !== 'tmdb';
 
         sorts.forEach(sort => {
-            if (data.sort === sort) {
+            if ((data.sort || 'quality') === sort) {
                 document.getElementById(sort).checked = true;
             }
         });
 
         qualityExclusions.forEach(quality => {
-            if (data.exclusion.includes(quality)) {
+            if ((data.exclusion || []).includes(quality)) {
                 document.getElementById(quality).checked = true;
             }
         })
 
+        const configuredLanguages = data.languages || (data.language ? [data.language] : []);
         languages.forEach(language => {
-            if (data.languages.includes(language)) {
+            if (configuredLanguages.includes(language)) {
                 document.getElementById(language).checked = true;
             }
         });
 
-        document.getElementById('get-all-languages').checked = data.getAllLanguages;
+        document.getElementById('get-all-languages').checked = getConfigBoolean(data.getAllLanguages);
     }
 }
 
@@ -183,7 +192,7 @@ function getLink(method) {
         debrid,
         metadataProvider
     };
-    if ((jackett && (jackettHost === '' || jackettApi === '')) || (debrid && debridApi === '') || (metadataProvider === 'tmdb' && tmdbApi === '') || languages.length === 0) {
+    if ((jackett && (jackettHost === '' || jackettApi === '')) || (debrid && debridApi === '') || (metadataProvider === 'tmdb' && tmdbApi === '') || (!getAllLanguages && selectedLanguages.length === 0)) {
         alert('Please fill all required fields');
         return false;
     }

@@ -14,7 +14,7 @@ I am not responsible for any content downloaded through this addon.
 
 # Prerequisites
 
-- A [Jackett](https://github.com/Jackett/Jackett) server running and reachable pubicly.
+- A [Jackett](https://github.com/Jackett/Jackett) server reachable from the add-on.
 - Python 3.11+ and pip.
 - *(optionnal)* A Real-Debrid, All-Debrid, Premiumize or TorBox account.
 
@@ -26,11 +26,12 @@ I am not responsible for any content downloaded through this addon.
 
 - On your computer, clone the repository
     ```sh
-    git clone https://github.com/aymene69/stremio-jackett
+    git clone https://github.com/Akar1881/stremio-jackett.git
+    cd stremio-jackett/source
     ```
 - Once done, install dependencies
     ```sh
-    pip install -r requirements.txt
+    python -m pip install -r requirements.txt
     ````
 - Now just run your addon, access the link and add it to your Stremio app!
     ```sh
@@ -40,62 +41,44 @@ I am not responsible for any content downloaded through this addon.
 
 ## With Docker
 
-- Simply run the Docker image
+- Build the image from this checkout, then start the container
     ```sh
-    docker run -p 3000:3000 -d belmeg/stremio-addon-jackett
+    docker build -t stremio-jackett:local ./source
+    docker run --name stremio-jackett -p 3000:3000 -d stremio-jackett:local
     ```
   And access it via `your_ip:3000`
-  **WARNING** This will only work locally. If you want your addon to be reachable at any time, simply deploy it
-  on [Beamup](https://github.com/Stremio/stremio-beamup-cli).
-  Click [here](https://github.com/Stremio/stremio-beamup-cli) to visit their repository and see how you can deploy it.
 
-    - To update your container
+    - To update your container, rebuild the local image and recreate it:
 
-        - Find your existing container name
       ```sh
-      docker ps
+      docker build -t stremio-jackett:local ./source
+      docker stop stremio-jackett
+      docker rm stremio-jackett
+      docker run --name stremio-jackett -p 3000:3000 -d stremio-jackett:local
       ```
 
-        - Stop your existing container
-      ```sh
-      docker stop <CONTAINER_ID>
-      ```
+## With Docker Compose (local build)
 
-        - Remove your existing container
-      ```sh
-      docker rm <CONTAINER_ID>
-      ```
+- From the repository root, build and start the add-on locally. Compose builds from `source/` and does not need a published image:
 
-        - Pull the latest version from docker hub
-      ```sh
-      docker pull belmeg/stremio-addon-jackett:latest
-      ```
+  ```sh
+  docker compose -f deployment/docker-compose.yml up --build -d
+  ```
 
-    - Finally, rerun your docker run command found in step one
+- This starts only the add-on; it does not install Jackett or FlareSolverr. The host port defaults to `3000` and can be changed with `ADDON_PORT`.
+- If Jackett and FlareSolverr are already running on the host, configure Jackett in the add-on using `http://host.docker.internal:<JACKETT_PORT>` (for example, `http://host.docker.internal:9117`). Configure FlareSolverr’s address inside Jackett separately.
+- To also run the bundled Jackett and FlareSolverr containers, opt in to the `bundled-search` profile:
 
-## With Docker compose (Recommended) (includes Jackett and Flaresolverr)
+  ```sh
+  docker compose --profile bundled-search -f deployment/docker-compose.yml up --build -d
+  ```
 
-- Use the docker-compose.yml from the repo
+  Their host ports default to `9117` and `8191`; override them with `JACKETT_PORT` and `FLARESOLVERR_PORT`. When using the bundled services, configure Jackett in the add-on with `http://jackett:9117` and FlareSolverr inside Jackett with `http://flaresolverr:8191`.
+- Stop the stack with:
 
-- To start the stack
-
-   ```sh
-      docker compose up -d
-   ```
-
-- To stop the stack
-
-   ```sh
-      docker compose down
-   ```
-
-- To pull the latest image.
-
-   ```sh
-      docker pull belmeg/stremio-addon-jackett:latest
-   ```
-
-And access it via `your_ip:3000`
+  ```sh
+  docker compose -f deployment/docker-compose.yml down
+  ```
 
 I recommend also deploying Nginx Proxy Manager and securing your network with SSL.
 If you need to have a different root path, you can pass the `ROOT_PATH` environment variable to the app.

@@ -1,5 +1,6 @@
 import json
 import os
+from copy import copy
 from typing import List
 
 import requests
@@ -15,7 +16,7 @@ def search_cache(media):
     logger.info("Searching for cached " + media.type + " results")
     url = CACHER_URL + "getResult/" + media.type + "/"
     # Without that, the cache doesn't return results. Maybe make multiple requests? One for each language, just like jackett?
-    cache_search = media.__dict__
+    cache_search = copy(media.__dict__)
     cache_search['title'] = cache_search['titles'][0]
     cache_search['language'] = cache_search['languages'][0]
     # TODO: Wtf, why do we need to use __dict__ here? And also, why is it stuck when we use media directly?
