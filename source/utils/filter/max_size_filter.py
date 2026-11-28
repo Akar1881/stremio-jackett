@@ -18,4 +18,4 @@ class MaxSizeFilter(BaseFilter):
         return filtered_data
 
     def can_filter(self):
-        return float(self.config['maxSize']) > 0
+        return float(self.config['maxSize']) > 0 and self.item_type == 'movie'

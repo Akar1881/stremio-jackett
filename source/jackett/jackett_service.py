@@ -22,6 +22,7 @@ class JackettService:
         self._indexers = None
         self.__api_key = config['jackettApiKey']
         self.__base_url = f"{config['jackettHost']}/api/v2.0"
+        self.__get_all_languages = config.get('getAllLanguages', False)
         self.__session = requests.Session()
 
     def search(self, media):
@@ -88,6 +89,10 @@ class JackettService:
             languages = ['en']
             index_of_language = next((index for index, lang in enumerate(movie.languages) if lang == 'en'), 0)
             titles = [movie.titles[index_of_language]]
+        elif indexer.language == "en" and self.__get_all_languages:
+            index_of_language = next((index for index, lang in enumerate(movie.languages) if lang == 'en'), 0)
+            languages = [movie.languages[index_of_language]]
+            titles = [movie.titles[index_of_language]]
         elif indexer.language == "en":
             languages = movie.languages
             titles = movie.titles
@@ -136,6 +141,10 @@ class JackettService:
         if has_imdb_search_capability:
             languages = ['en']
             index_of_language = next((index for index, lang in enumerate(series.languages) if lang == 'en'), 0)
+            titles = [series.titles[index_of_language]]
+        elif indexer.language == "en" and self.__get_all_languages:
+            index_of_language = next((index for index, lang in enumerate(series.languages) if lang == 'en'), 0)
+            languages = [series.languages[index_of_language]]
             titles = [series.titles[index_of_language]]
         elif indexer.language == "en":
             languages = series.languages

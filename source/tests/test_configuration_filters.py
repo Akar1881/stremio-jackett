@@ -85,9 +85,13 @@ class ConfigurationFilterTests(unittest.TestCase):
         under_limit = torrent(size=5 * 1024 ** 3)
         over_limit = torrent(size=7 * 1024 ** 3)
         unknown_size = torrent(size=None)
-        max_size_filter = MaxSizeFilter({"maxSize": "5"})
+        max_size_filter = MaxSizeFilter({"maxSize": "5"}, "movie")
 
         self.assertEqual(max_size_filter([under_limit, over_limit, unknown_size]), [under_limit])
+        self.assertEqual(
+            MaxSizeFilter({"maxSize": "5"}, "series")([over_limit, unknown_size]),
+            [over_limit, unknown_size]
+        )
 
     def test_4k_exclusion_checks_resolution_and_quality(self):
         four_k_resolution = torrent(resolution="2160p")
