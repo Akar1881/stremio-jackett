@@ -101,7 +101,9 @@ class TorrentService:
             if isinstance(episode, str):
                 episode = int(episode.replace("E", ""))
 
-            file_details = self.__find_episode_file(result.files, [season], [episode])
+            file_details = self.__find_episode_file(
+                result.files, [season], [episode], getattr(media, "absolute_episode", None)
+            )
 
             if file_details is not None:
                 self.logger.info("File details")
@@ -176,7 +178,7 @@ class TorrentService:
 
         return trackers
 
-    def __find_episode_file(self, file_structure, season, episode):
+    def __find_episode_file(self, file_structure, season, episode, absolute_episode=None):
 
         if len(season) == 0 or len(episode) == 0:
             return None
@@ -186,8 +188,13 @@ class TorrentService:
         for files in file_structure:
             file_name = "/".join(files["path"])
             parsed_file = parse(file_name)
-            if (is_video_file(file_name) and season[0] in parsed_file.seasons
-                    and episode[0] in parsed_file.episodes):
+            matches_requested_episode = (
+                season[0] in parsed_file.seasons and episode[0] in parsed_file.episodes
+            )
+            matches_absolute_episode = (
+                absolute_episode is not None and absolute_episode in parsed_file.episodes
+            )
+            if is_video_file(file_name) and (matches_requested_episode or matches_absolute_episode):
                 episode_files.append({
                     "file_index": file_index,
                     "title": file_name,
