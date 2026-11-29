@@ -92,7 +92,10 @@ class ConfigurationFilterTests(unittest.TestCase):
         unknown_size = torrent(size=None)
         max_size_filter = MaxSizeFilter({"maxSize": "5"}, "movie")
 
-        self.assertEqual(max_size_filter([under_limit, over_limit, unknown_size]), [under_limit])
+        self.assertEqual(
+            max_size_filter([under_limit, over_limit, unknown_size]),
+            [under_limit, unknown_size]
+        )
         self.assertEqual(
             MaxSizeFilter({"maxSize": "5"}, "series")([over_limit, unknown_size]),
             [over_limit, unknown_size]

@@ -13,7 +13,7 @@ class MaxSizeFilter(BaseFilter):
         filtered_data = []
         for torrent in data:
             video_file_size = getattr(torrent, "video_file_size", None)
-            if video_file_size is not None and int(video_file_size) <= max_size_bytes:
+            if video_file_size is None or int(video_file_size) <= max_size_bytes:
                 filtered_data.append(torrent)
         return filtered_data
 
