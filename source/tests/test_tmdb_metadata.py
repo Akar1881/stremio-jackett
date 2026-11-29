@@ -38,6 +38,23 @@ class TMDBMetadataTests(unittest.TestCase):
         self.assertIn("/tv/12345", get.call_args.args[0])
 
     @patch("metdata.tmdb.requests.get")
+    def test_tmdb_series_metadata_maps_season_episode_to_absolute_number(self, get):
+        response = Mock()
+        response.json.return_value = {
+            "name": "Example Series",
+            "seasons": [
+                {"season_number": 0, "episode_count": 3},
+                {"season_number": 1, "episode_count": 26},
+                {"season_number": 2, "episode_count": 13},
+            ],
+        }
+        get.return_value = response
+
+        result = self.provider.get_metadata("tmdb:12345:2:1", "series")
+
+        self.assertEqual(result.absolute_episode, 27)
+
+    @patch("metdata.tmdb.requests.get")
     def test_imdb_movie_id_uses_tmdb_find(self, get):
         response = Mock()
         response.json.return_value = {

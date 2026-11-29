@@ -47,6 +47,11 @@ class ConfigurationFilterTests(unittest.TestCase):
             "getAllLanguages": False
         })
         self.assertEqual(selected_both([multilingual]), [multilingual])
+        selected_multi = LanguageFilter({
+            "languages": ["en", "multi"],
+            "getAllLanguages": False
+        })
+        self.assertEqual(selected_multi([multilingual]), [multilingual])
 
     def test_unmarked_release_uses_selected_indexer_language(self):
         english_indexer_result = torrent([])

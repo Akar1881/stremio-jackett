@@ -66,7 +66,7 @@ def items_sort(items, config):
 #     return filtered_items
 
 # TODO: not needed anymore because of RTN
-def filter_out_non_matching(items, season, episode):
+def filter_out_non_matching(items, season, episode, absolute_episode=None):
     filtered_items = []
     for item in items:
         logger.info(season)
@@ -86,6 +86,9 @@ def filter_out_non_matching(items, season, episode):
             if numeric_season in item.parsed_data.seasons and numeric_episode in item.parsed_data.episodes:
                 filtered_items.append(item)
                 continue
+            if (not item.parsed_data.seasons and absolute_episode is not None
+                    and absolute_episode in item.parsed_data.episodes):
+                filtered_items.append(item)
         except Exception as e:
             logger.error(f"Error while filtering out non matching torrents", exc_info=e)
     return filtered_items
@@ -130,7 +133,9 @@ def filter_items(items, media, config):
     logger.info(f"Item count before filtering: {len(items)}")
     if media.type == "series":
         logger.info(f"Filtering out non matching series torrents")
-        items = filter_out_non_matching(items, media.season, media.episode)
+        items = filter_out_non_matching(
+            items, media.season, media.episode, getattr(media, "absolute_episode", None)
+        )
         logger.info(f"Item count changed to {len(items)}")
 
     # TODO: is titles[0] always the correct title? Maybe loop through all titles and get the highest match?

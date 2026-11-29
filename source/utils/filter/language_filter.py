@@ -32,6 +32,10 @@ class LanguageFilter(BaseFilter):
                     filtered_data.append(torrent)
                 continue
 
+            if len(torrent_languages) > 1 and "multi" in selected_languages:
+                filtered_data.append(torrent)
+                continue
+
             if torrent_languages.issubset(selected_languages):
                 filtered_data.append(torrent)
         return filtered_data
