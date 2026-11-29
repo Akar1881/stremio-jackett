@@ -143,7 +143,7 @@ async def get_results(config: str, stream_type: str, stream_id: str, request: Re
             metadata_provider.indexers = jackett_service.get_indexers()
     else:
         metadata_provider = Cinemeta(config)
-    logger.info(f"Getting media from {config['metadataProvider']}")
+    logger.info(f"Getting media from {metadata_provider.__class__.__name__}")
     media = metadata_provider.get_metadata(stream_id, stream_type)
     logger.info("Got media and properties: " + str(media.titles))
 
