@@ -17,6 +17,12 @@ I am not responsible for any content downloaded through this addon.
 - A [Jackett](https://github.com/Jackett/Jackett) server reachable from the add-on.
 - Python 3.11+ and pip.
 - *(optionnal)* A Real-Debrid, All-Debrid, Premiumize or TorBox account.
+- AniList can be used for anime metadata without an API key.
+
+AniList IDs are accepted with their provider prefix, for example
+`anilist:12345:1:12` for a series episode and `anilist:12345` for a movie.
+The `anime` stream type is also supported and resolves to a movie or series
+based on AniList's media format.
 
 # Installation
 

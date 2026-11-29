@@ -19,6 +19,7 @@ from starlette.responses import FileResponse
 from debrid.get_debrid_service import get_debrid_service
 from jackett.jackett_result import JackettResult
 from jackett.jackett_service import JackettService
+from metdata.anilist import AniList
 from metdata.cinemeta import Cinemeta
 from metdata.tmdb import TMDB
 from torrent.torrent_service import TorrentService
@@ -103,7 +104,7 @@ async def get_manifest():
         "version": VERSION,
         "catalogs": [],
         "resources": ["stream"],
-        "types": ["movie", "series"],
+        "types": ["movie", "series", "anime"],
         "name": "Jackett" + (" Community" if COMMUNITY_VERSION else "") + (" (Dev)" if isDev else ""),
         "description": "Elevate your Stremio experience with seamless access to Jackett torrent links, effortlessly "
                        "fetching torrents for your selected movies within the Stremio interface.",
@@ -129,7 +130,10 @@ async def get_results(config: str, stream_type: str, stream_id: str, request: Re
     config = parse_config(config)
     logger.info(stream_type + " request")
 
-    if config['metadataProvider'] == "tmdb":
+    if config['metadataProvider'] == "anilist" or stream_type.lower() == "anime" \
+            or AniList.is_anilist_id(stream_id):
+        metadata_provider = AniList(config)
+    elif config['metadataProvider'] == "tmdb":
         if not config['tmdbApi']:
             raise HTTPException(status_code=400, detail="A TMDB API key is required for TMDB metadata.")
         metadata_provider = TMDB(config)

@@ -78,7 +78,9 @@ function loadData() {
         document.getElementById('torrenting').checked = getConfigBoolean(data.torrenting);
         document.getElementById('debrid').checked = getConfigBoolean(data.debrid, true);
         document.getElementById('tmdb').checked = data.metadataProvider === 'tmdb';
-        document.getElementById('cinemeta').checked = data.metadataProvider !== 'tmdb';
+        document.getElementById('anilist').checked = data.metadataProvider === 'anilist';
+        document.getElementById('cinemeta').checked =
+            data.metadataProvider !== 'tmdb' && data.metadataProvider !== 'anilist';
 
         sorts.forEach(sort => {
             if ((data.sort || 'quality') === sort) {
@@ -134,7 +136,7 @@ function getLink(method) {
     const cache = document.getElementById('cache')?.checked;
     const torrenting = document.getElementById('torrenting').checked;
     const debrid = document.getElementById('debrid').checked;
-    const metadataProvider = document.getElementById('tmdb').checked ? 'tmdb' : 'cinemeta';
+    const metadataProvider = document.querySelector('input[name="metadataProvider"]:checked').value;
     const selectedQualityExclusion = [];
 
     console.log('Test');

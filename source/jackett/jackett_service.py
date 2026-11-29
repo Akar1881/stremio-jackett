@@ -1,5 +1,6 @@
 import os
 import queue
+import re
 import threading
 import time
 from urllib.parse import urlencode
@@ -28,7 +29,7 @@ class JackettService:
     def search(self, media):
         self.logger.info("Started Jackett search for " + media.type + " " + media.titles[0])
 
-        indexers = self.get_indexers()
+        indexers = self.__filter_indexers_for_media(self.get_indexers(), media)
         threads = []
         results_queue = queue.Queue()  # Create a Queue instance to hold the results
 
@@ -73,6 +74,21 @@ class JackettService:
         flatten_results = [result for sublist in results for result in sublist]
 
         return self.__post_process_results(flatten_results, media)
+
+    def __filter_indexers_for_media(self, indexers, media):
+        if getattr(media, "is_anime", False):
+            return indexers
+
+        filtered_indexers = [
+            indexer for indexer in indexers
+            if not getattr(indexer, "is_anime_indexer", False)
+        ]
+        skipped_count = len(indexers) - len(filtered_indexers)
+        if skipped_count:
+            self.logger.info(
+                f"Skipping {skipped_count} anime indexers for non-anime {media.type} search"
+            )
+        return filtered_indexers
 
     def __search_movie_indexer(self, movie, indexer):
 
@@ -241,6 +257,9 @@ class JackettService:
 
             self.logger.info(f"Indexer: {indexer.title} - {indexer.link} - {indexer.type}")
 
+            indexer.category_ids = self.__get_category_ids(item)
+            indexer.is_anime_indexer = self.__is_anime_indexer(indexer)
+
             movie_search = item.find('.//searching/movie-search[@available="yes"]')
             tv_search = item.find('.//searching/tv-search[@available="yes"]')
 
@@ -257,6 +276,43 @@ class JackettService:
             indexer_list.append(indexer)
 
         return indexer_list
+
+    @staticmethod
+    def __get_category_ids(indexer_xml):
+        category_root = indexer_xml.find(".//caps/categories")
+        if category_root is None:
+            return set()
+
+        category_ids = set()
+
+        def add_leaf_categories(category):
+            children = category.findall("subcat")
+            if children:
+                for child in children:
+                    add_leaf_categories(child)
+                return
+
+            category_id = category.attrib.get("id")
+            if category_id and category_id.isdigit():
+                category_ids.add(int(category_id))
+
+        for category in category_root.findall("category"):
+            add_leaf_categories(category)
+        return category_ids
+
+    @staticmethod
+    def __is_anime_indexer(indexer):
+        indexer_name = f"{indexer.title or ''} {indexer.id or ''}".casefold()
+        if re.search(r"\banime|nyaa|anilibria|anirena|anibt|anidex|animebytes|subsplease", indexer_name):
+            return True
+
+        has_anime_category = 5070 in indexer.category_ids
+        has_general_tv_or_movie_categories = any(
+            2000 <= category_id < 3000
+            or 5000 <= category_id < 6000 and category_id != 5070
+            for category_id in indexer.category_ids
+        )
+        return has_anime_category and not has_general_tv_or_movie_categories
 
     def __get_torrent_links_from_xml(self, xml_content):
         xml_root = ET.fromstring(xml_content)

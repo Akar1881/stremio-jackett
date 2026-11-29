@@ -268,7 +268,7 @@
         <!-- Metadata Config -->
         <div>
             <h2 class="text-xl font-semibold text-white section-title">Metadata Provider</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="relative">
                     <input class="peer hidden" id="tmdb" name="metadataProvider" value="tmdb" type="radio" checked oninput="updateProviderFields(true)">
                     <label for="tmdb" class="flex flex-col p-4 rounded-xl border border-gray-700 bg-slate-800/50 cursor-pointer hover:bg-slate-700/50 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 transition-all">
@@ -281,6 +281,13 @@
                     <label for="cinemeta" class="flex flex-col p-4 rounded-xl border border-gray-700 bg-slate-800/50 cursor-pointer hover:bg-slate-700/50 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 transition-all">
                         <span class="font-semibold text-white">Cinemeta</span>
                         <span class="text-xs text-gray-400 mt-1">Standard Stremio metadata (Fast)</span>
+                    </label>
+                </div>
+                <div class="relative">
+                    <input class="peer hidden" id="anilist" name="metadataProvider" value="anilist" type="radio" oninput="updateProviderFields(true)">
+                    <label for="anilist" class="flex flex-col p-4 rounded-xl border border-gray-700 bg-slate-800/50 cursor-pointer hover:bg-slate-700/50 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10 transition-all">
+                        <span class="font-semibold text-white">AniList</span>
+                        <span class="text-xs text-gray-400 mt-1">Anime series and movies; no API key required</span>
                     </label>
                 </div>
             </div>
