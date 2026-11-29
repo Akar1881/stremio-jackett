@@ -38,21 +38,27 @@ class TMDBMetadataTests(unittest.TestCase):
         self.assertIn("/tv/12345", get.call_args.args[0])
 
     @patch("metdata.tmdb.requests.get")
-    def test_tmdb_series_metadata_maps_season_episode_to_absolute_number(self, get):
+    def test_bleach_season_episode_numbers_stay_local_to_the_tmdb_season(self, get):
         response = Mock()
         response.json.return_value = {
-            "name": "Example Series",
+            "name": "Bleach",
             "seasons": [
                 {"season_number": 0, "episode_count": 3},
-                {"season_number": 1, "episode_count": 26},
-                {"season_number": 2, "episode_count": 13},
+                {"season_number": 1, "episode_count": 366},
+                {
+                    "season_number": 2,
+                    "name": "Thousand-Year Blood War",
+                    "episode_count": 50,
+                },
             ],
         }
         get.return_value = response
 
-        result = self.provider.get_metadata("tmdb:12345:2:1", "series")
+        original_bleach = self.provider.get_metadata("30984:1:119", "series")
+        thousand_year_blood_war = self.provider.get_metadata("30984:2:1", "series")
 
-        self.assertEqual(result.absolute_episode, 27)
+        self.assertEqual(original_bleach.seasonless_episode, 119)
+        self.assertEqual(thousand_year_blood_war.seasonless_episode, 1)
 
     @patch("metdata.tmdb.requests.get")
     def test_imdb_movie_id_uses_tmdb_find(self, get):

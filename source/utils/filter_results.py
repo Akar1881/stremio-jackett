@@ -66,7 +66,7 @@ def items_sort(items, config):
 #     return filtered_items
 
 # TODO: not needed anymore because of RTN
-def filter_out_non_matching(items, season, episode, absolute_episode=None):
+def filter_out_non_matching(items, season, episode, seasonless_episode=None):
     filtered_items = []
     for item in items:
         logger.info(season)
@@ -86,8 +86,8 @@ def filter_out_non_matching(items, season, episode, absolute_episode=None):
             if numeric_season in item.parsed_data.seasons and numeric_episode in item.parsed_data.episodes:
                 filtered_items.append(item)
                 continue
-            if (not item.parsed_data.seasons and absolute_episode is not None
-                    and absolute_episode in item.parsed_data.episodes):
+            if (not item.parsed_data.seasons and seasonless_episode is not None
+                    and seasonless_episode in item.parsed_data.episodes):
                 filtered_items.append(item)
         except Exception as e:
             logger.error(f"Error while filtering out non matching torrents", exc_info=e)
@@ -134,7 +134,7 @@ def filter_items(items, media, config):
     if media.type == "series":
         logger.info(f"Filtering out non matching series torrents")
         items = filter_out_non_matching(
-            items, media.season, media.episode, getattr(media, "absolute_episode", None)
+            items, media.season, media.episode, getattr(media, "seasonless_episode", None)
         )
         logger.info(f"Item count changed to {len(items)}")
 

@@ -33,7 +33,6 @@ class TMDB(MetadataProvider):
 
         titles = []
         year = None
-        series_metadata = None
         is_imdb_id = re.fullmatch(r"tt\d+", item_id, re.IGNORECASE) is not None
         for language in languages:
             if is_imdb_id:
@@ -59,9 +58,6 @@ class TMDB(MetadataProvider):
                 response.raise_for_status()
                 metadata = response.json()
 
-            if type == "series":
-                series_metadata = metadata
-
             title = metadata.get("title" if type == "movie" else "name")
             if title:
                 titles.append(self.replace_weird_characters(title))
@@ -78,24 +74,13 @@ class TMDB(MetadataProvider):
                 raise ValueError("Series IDs must include season and episode numbers")
             season_number = int(suffix[0].lstrip("Ss"))
             episode_number = int(suffix[1].lstrip("Ee"))
-            episode_offset = self._get_episode_offset(series_metadata, season_number)
-            absolute_episode = (
-                episode_offset + episode_number
-                if episode_offset is not None
-                else None
-            )
-            if absolute_episode is None:
-                self.logger.warning(
-                    f"Could not determine absolute episode number for TMDB series ID {item_id}, "
-                    f"season {season_number}"
-                )
             result = Series(
                 id=id,
                 titles=titles,
                 season="S{:02d}".format(season_number),
                 episode="E{:02d}".format(episode_number),
                 languages=languages,
-                absolute_episode=absolute_episode
+                seasonless_episode=episode_number
             )
 
         self.logger.info("Got metadata for " + type + " with id " + id)
@@ -111,23 +96,3 @@ class TMDB(MetadataProvider):
         if not id_parts:
             raise ValueError(f"Missing TMDB ID for {media_type}")
         return id_parts[0], id_parts[1:]
-
-    @staticmethod
-    def _get_episode_offset(metadata, season_number):
-        if season_number <= 1:
-            return 0
-        if not metadata:
-            return None
-
-        season_counts = {
-            season.get("season_number"): season.get("episode_count")
-            for season in metadata.get("seasons", [])
-            if season.get("season_number") is not None
-        }
-        previous_seasons = range(1, season_number)
-        if any(season not in season_counts for season in previous_seasons):
-            return None
-        counts = [season_counts[season] for season in previous_seasons]
-        if any(not isinstance(count, int) or count < 0 for count in counts):
-            return None
-        return sum(counts)
